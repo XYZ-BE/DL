@@ -1,0 +1,134 @@
+## Design and implement LSTM for Sentiment Analysis Objective
+
+# ==============================
+# IMPORT LIBRARIES
+# ==============================
+import pandas as pd
+import numpy as np
+import matplotlib.pyplot as plt
+import seaborn as sns
+
+import warnings
+warnings.filterwarnings("ignore")
+
+# ==============================
+# LOAD DATASET (ONLINE)
+# ==============================
+url = "https://raw.githubusercontent.com/laxmimerit/All-CSV-ML-Data-Files-Download/master/IMDB-Dataset.csv"
+df = pd.read_csv(url)
+
+print(df.head())
+print("\nTotal reviews:", len(df))
+
+# Convert sentiment to binary
+df['sentiment'] = np.where(df['sentiment'] == "positive", 1, 0)
+
+# Reduce dataset size (faster training)
+df = df.sample(frac=0.1, random_state=42)
+
+# ==============================
+# TRAIN TEST SPLIT
+# ==============================
+from sklearn.model_selection import train_test_split
+
+X_train, X_test, y_train, y_test = train_test_split(
+    df['review'],
+    df['sentiment'],
+    test_size=0.1,
+    random_state=42
+)
+
+print("Train size:", X_train.shape[0])
+print("Test size:", X_test.shape[0])
+
+# ==============================
+# TEXT CLEANING
+# ==============================
+import re
+from bs4 import BeautifulSoup
+
+def cleanText(text):
+    text = BeautifulSoup(text, "html.parser").get_text()
+    text = re.sub("[^a-zA-Z]", " ", text)
+    return text.lower()
+
+X_train_clean = [cleanText(x) for x in X_train]
+X_test_clean = [cleanText(x) for x in X_test]
+
+# ==============================
+# COUNT VECTORIZER + NAIVE BAYES
+# ==============================
+from sklearn.feature_extraction.text import CountVectorizer
+from sklearn.naive_bayes import MultinomialNB
+from sklearn.metrics import accuracy_score
+
+vectorizer = CountVectorizer()
+X_train_vec = vectorizer.fit_transform(X_train_clean)
+
+model_nb = MultinomialNB()
+model_nb.fit(X_train_vec, y_train)
+
+pred_nb = model_nb.predict(vectorizer.transform(X_test_clean))
+
+print("\nNaive Bayes Accuracy:", accuracy_score(y_test, pred_nb))
+
+# ==============================
+# TF-IDF + LOGISTIC REGRESSION
+# ==============================
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.linear_model import LogisticRegression
+
+tfidf = TfidfVectorizer(max_features=5000)
+X_train_tfidf = tfidf.fit_transform(X_train_clean)
+
+model_lr = LogisticRegression()
+model_lr.fit(X_train_tfidf, y_train)
+
+pred_lr = model_lr.predict(tfidf.transform(X_test_clean))
+
+print("Logistic Regression Accuracy:", accuracy_score(y_test, pred_lr))
+
+# ==============================
+# SIMPLE LSTM MODEL (FIXED)
+# ==============================
+from tensorflow.keras.preprocessing.text import Tokenizer
+from tensorflow.keras.preprocessing.sequence import pad_sequences
+from tensorflow.keras.models import Sequential
+from tensorflow.keras.layers import Embedding, LSTM, Dense
+
+max_words = 10000
+max_len = 200
+
+tokenizer = Tokenizer(num_words=max_words)
+tokenizer.fit_on_texts(X_train_clean)
+
+X_train_seq = tokenizer.texts_to_sequences(X_train_clean)
+X_test_seq = tokenizer.texts_to_sequences(X_test_clean)
+
+X_train_pad = pad_sequences(X_train_seq, maxlen=max_len)
+X_test_pad = pad_sequences(X_test_seq, maxlen=max_len)
+
+# ✅ FIX: Binary classification (not 4 classes)
+model_lstm = Sequential([
+    Embedding(max_words, 128),
+    LSTM(64),
+    Dense(1, activation='sigmoid')
+])
+
+model_lstm.compile(
+    loss='binary_crossentropy',
+    optimizer='adam',
+    metrics=['accuracy']
+)
+
+model_lstm.fit(
+    X_train_pad,
+    y_train,
+    epochs=3,
+    batch_size=64,
+    validation_data=(X_test_pad, y_test)
+)
+
+loss, acc = model_lstm.evaluate(X_test_pad, y_test)
+
+print("LSTM Accuracy:", acc)

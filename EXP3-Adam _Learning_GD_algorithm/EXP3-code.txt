@@ -1,0 +1,40 @@
+## Adam Learning GD algorithms 
+
+import tensorflow as tf
+import numpy as np
+
+# Data
+X = np.arange(0, 100, 1)
+Y = X + 100
+
+# Convert to float + reshape
+X = X.astype(np.float32).reshape(-1, 1)
+Y = Y.astype(np.float32).reshape(-1, 1)
+
+# Model (FIX warning also)
+model = tf.keras.Sequential([
+    tf.keras.Input(shape=(1,)),
+    tf.keras.layers.Dense(1)
+])
+
+# Compile (use MSE for better learning)
+model.compile(
+    loss='mse',
+    optimizer=tf.keras.optimizers.Adam(learning_rate=0.01),
+    metrics=['mae']
+)
+
+# Train
+model.fit(X, Y, epochs=100, verbose=0)
+
+# Evaluate
+loss, mae = model.evaluate(X, Y, verbose=0)
+print("MAE:", mae)
+
+# Predict single value
+single_pred = model.predict(np.array([[7]], dtype=np.float32))
+print("Prediction for 7:", single_pred[0][0])
+
+# Predict full dataset
+predictions = model.predict(X)
+print(np.round(predictions.T))

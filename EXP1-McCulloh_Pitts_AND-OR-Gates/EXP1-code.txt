@@ -1,0 +1,64 @@
+## McCulloch-Pitts Model for AND Gate
+
+import numpy as np
+
+def ANDThreshold(v):
+    if v >= 2:
+        return 1
+    else:
+        return 0
+
+def MCPModel(x, w):
+    v = np.dot(w, x)
+    y = ANDThreshold(v)
+    return y
+
+def ANDGate(x):
+    w = np.array([1, 1])
+    return MCPModel(x, w)
+
+# Test cases
+test1 = np.array([0, 0])
+test2 = np.array([0, 1])
+test3 = np.array([1, 0])
+test4 = np.array([1, 1])
+
+print(f"AND(0, 0) = {ANDGate(test1)}")
+print(f"AND(0, 1) = {ANDGate(test2)}")
+print(f"AND(1, 0) = {ANDGate(test3)}")
+print(f"AND(1, 1) = {ANDGate(test4)}")
+
+
+
+## XOR using MCP (2-layer approach)
+
+import numpy as np
+
+def step(v):
+    return 1 if v >= 1 else 0
+
+# Hidden layer neurons
+def neuron1(x):  # OR gate
+    w = np.array([1, 1])
+    return step(np.dot(w, x))
+
+def neuron2(x):  # NAND gate
+    w = np.array([-1, -1])
+    return step(np.dot(w, x) + 2)
+
+# Output neuron (AND)
+def XORGate(x):
+    h1 = neuron1(x)
+    h2 = neuron2(x)
+    return step(h1 + h2 - 1)
+
+# Test cases
+test1 = np.array([0, 0])
+test2 = np.array([0, 1])
+test3 = np.array([1, 0])
+test4 = np.array([1, 1])
+
+print(f"XOR(0, 0) = {XORGate(test1)}")
+print(f"XOR(0, 1) = {XORGate(test2)}")
+print(f"XOR(1, 0) = {XORGate(test3)}")
+print(f"XOR(1, 1) = {XORGate(test4)}")

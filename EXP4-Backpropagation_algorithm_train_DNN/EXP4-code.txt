@@ -1,0 +1,52 @@
+## Backpropagation algorithm to train a DNN with at least 2 hidden layers.
+
+import tensorflow as tf
+import numpy as np
+import matplotlib.pyplot as plt
+
+# Input data
+X = tf.range(0, 100, 1, dtype=tf.float32)
+Y = X + 100
+
+# Check shapes
+print(X.shape, Y.shape)
+
+# Set random seed for reproducibility
+tf.random.set_seed(101)
+
+# Build DNN model with 2 hidden layers
+model = tf.keras.Sequential([
+    tf.keras.layers.Dense(100, activation='relu', input_shape=[1]),
+    tf.keras.layers.Dense(10, activation='relu'),
+    tf.keras.layers.Dense(1)
+])
+
+# Compile the model
+model.compile(
+    loss=tf.keras.losses.MeanAbsoluteError(),
+    optimizer=tf.keras.optimizers.Adam(learning_rate=0.02),
+    metrics=['mae']
+)
+
+# Train the model
+history = model.fit(
+    tf.expand_dims(X, axis=-1),
+    Y,
+    epochs=150,
+    verbose=0
+)
+
+# Evaluate the model
+loss, mae = model.evaluate(
+    tf.expand_dims(X, axis=-1),
+    Y
+)
+
+print("MAE:", mae)
+
+# Plot loss curve
+plt.plot(history.history['loss'])
+plt.xlabel("Epochs")
+plt.ylabel("Loss (MAE)")
+plt.title("Training Loss Curve")
+plt.show()
